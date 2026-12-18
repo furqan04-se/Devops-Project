@@ -3,7 +3,7 @@ dissatisfied, which single actionable change flips them to satisfied?
 
 Uses the same held-out test split as train_model.py, aggregates per passenger
 group (type of travel x customer type) and writes
-backend/models/insights.json (served by GET /insights) and
+ml-service/models/insights.json (served by GET /insights) and
 frontend/public/insights.json (fallback for the static demo).
 """
 import json
@@ -19,11 +19,11 @@ from sklearn.model_selection import train_test_split
 from counterfactuals import THRESHOLD, levers_for, satisfied_probability
 
 ROOT = Path(__file__).resolve().parent.parent
-BUNDLE = joblib.load(ROOT / "backend/models/model_bundle.joblib")
+BUNDLE = joblib.load(ROOT / "ml-service/models/model_bundle.joblib")
 MODEL, FEATURES = BUNDLE["pipeline"], BUNDLE["features"]
 CHUNK = 1000
 
-df = pd.read_csv(ROOT / "data/train.csv")
+df = pd.read_csv(ROOT / "dataset/train.csv")
 df = df.drop(columns=[c for c in ["Unnamed: 0", "id"] if c in df.columns])
 y = (df["satisfaction"] == "satisfied").astype(int)
 X = df.drop(columns=["satisfaction"])
@@ -113,7 +113,7 @@ for travel in ["Business travel", "Personal Travel"]:
 out = {"generated": date.today().isoformat(), "model": metrics,
        "predicted_dissatisfied": len(records), "groups": summary}
 text = json.dumps(out, indent=2)
-(ROOT / "backend/models/insights.json").write_text(text, encoding="utf-8")
+(ROOT / "ml-service/models/insights.json").write_text(text, encoding="utf-8")
 (ROOT / "frontend/public/insights.json").write_text(text, encoding="utf-8")
 print(f"Wrote insights for {len(records)} dissatisfied passengers")
 for g in summary:
