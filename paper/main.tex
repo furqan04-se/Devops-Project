@@ -1,0 +1,361 @@
+% =============================================================================
+%  Journal manuscript, IEEE format (IEEEtran). Compile on Overleaf with pdfLaTeX
+%  (main.tex + references.bib); download the PDF as Journal_Manuscript.pdf.
+%
+%  Items marked \TBD{...} must be filled in by the author (baseline paper,
+%  affiliation, AWS EC2 measurements). They render in red so none are missed.
+% =============================================================================
+\documentclass[journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\newcommand{\TBD}[1]{\textcolor{red}{[#1]}}
+
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, frame=single,
+        columns=fullflexible, keepspaces=true, showstringspaces=false}
+
+\begin{document}
+
+\title{Actionable Counterfactual Explanations for Airline Passenger Satisfaction:\\
+A Reproducible, Containerized PHP--Angular--Python Research Platform}
+
+\author{Muhammad~Furqan~Rafique%
+\thanks{M.~F.~Rafique is with the Department of Creative Technologies,
+\TBD{University name, City, Country}. BSSE, Batch Fall 2023, Roll No.~232027.}}
+
+\markboth{\TBD{Target journal name}, Vol.~X, No.~X, December~2026}%
+{Rafique: Actionable Counterfactuals for Airline Passenger Satisfaction}
+
+\maketitle
+
+\begin{abstract}
+Predicting whether an airline passenger is satisfied is a well-studied
+classification task, but an accurate prediction alone does not tell an airline
+\emph{what to change}. This paper extends a satisfaction classifier with an
+actionable counterfactual search that finds the smallest change to a service
+rating, or the removal of flight delays, that flips a passenger predicted
+``neutral or dissatisfied'' to ``satisfied''. A histogram gradient-boosting
+model trained on 103{,}904 passenger records reaches 96.39\% accuracy and an
+F1-score of 0.958 on 20{,}781 held-out passengers. Of the 12{,}004 held-out
+passengers predicted dissatisfied, 99.8\% can be flipped by a single
+actionable change; raising the in-flight Wi-Fi rating, typically by two
+points, flips 98.3\% of them and is the cheapest fix for 82.5\%. Because
+results from a notebook are hard to reproduce or use, the model is deployed as
+a multi-technology platform: a Python inference microservice behind a PHP
+REST API that handles users, a record catalog and prediction history, with
+an Angular interface. Each tier is containerized, orchestrated with Docker
+Compose, validated by decoupled backend and frontend CI pipelines plus a
+combined end-to-end quality gate in GitHub Actions, hosted on AWS EC2, and
+configured with Ansible. The complete code, dataset and pipelines are public
+so every number in this paper can be regenerated with one command.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Passenger satisfaction, gradient boosting, counterfactual explanations,
+DevOps, continuous integration, Docker, reproducible research.
+\end{IEEEkeywords}
+
+% -----------------------------------------------------------------------------
+\section{Introduction}
+\IEEEPARstart{C}{ustomer} satisfaction drives loyalty and revenue in the
+airline industry, and post-flight surveys produce large tabular datasets that
+link service ratings to an overall satisfaction label. Supervised learning on
+such data routinely reaches high accuracy~\cite{baseline}, yet a classifier
+that says a passenger is dissatisfied leaves the operational question open:
+\emph{which} service improvement would have changed the outcome, and for
+which kind of passenger?
+
+Counterfactual explanations answer exactly this question by searching for a
+minimal change to the input that changes the model's decision~\cite{wachter2017,mothilal2020}.
+This work adds a constrained, airline-specific counterfactual search to a
+satisfaction classifier: only actionable levers are changed (the 14 service
+ratings may only increase, and delays may only be reduced), and the result is
+aggregated over passenger segments.
+
+A second contribution is engineering: research prototypes are rarely
+reproducible once their author's laptop is gone~\cite{boettiger2015}. We
+therefore package the model as one service of a containerized, continuously
+tested and cloud-hosted platform. The contributions are:
+\begin{enumerate}
+  \item an accurate gradient-boosting satisfaction model (96.39\% accuracy) on the public dataset~\cite{klein_dataset};
+  \item an actionable counterfactual search that recommends the cheapest single change (or pair of changes) per passenger, and a segment-level analysis of which levers matter;
+  \item a reproducible multi-technology deployment (Python ML microservice, PHP REST API, Angular UI) with decoupled and combined CI/CD pipelines, AWS EC2 hosting and Ansible configuration management.
+\end{enumerate}
+
+% -----------------------------------------------------------------------------
+\section{Related Work}
+\textbf{Satisfaction prediction.} The baseline study~\cite{baseline}
+\TBD{summarise the approved baseline paper: model(s), dataset, reported
+accuracy}. Tree ensembles are a strong default for such mixed tabular data;
+histogram-based gradient boosting~\cite{ke2017lightgbm} as implemented in
+scikit-learn~\cite{pedregosa2011} trains quickly on $\sim$10$^5$ rows and
+handles numeric and one-hot features well.
+
+\textbf{Counterfactual explanations.} Wachter et al.~\cite{wachter2017}
+define a counterfactual as the closest input that receives a different
+decision; DiCE~\cite{mothilal2020} generates diverse counterfactuals under
+feasibility constraints. Our search is a domain-constrained variant:
+changes are restricted to levers an airline controls, ordered by cost.
+
+\textbf{DevOps for research software.} Continuous integration and delivery
+shorten feedback loops and make releases repeatable~\cite{humble2010,shahin2017};
+containers make the runtime environment part of the artifact, which is a
+key enabler of reproducible research~\cite{merkel2014,boettiger2015}.
+
+% -----------------------------------------------------------------------------
+\section{Dataset and Method}
+\subsection{Dataset}
+We use the Kaggle \emph{Airline Passenger Satisfaction} training set~\cite{klein_dataset}:
+103{,}904 passengers, 22 input features and a binary label
+(45{,}025 satisfied, 58{,}879 neutral or dissatisfied). Features are four
+categorical attributes (gender, customer type, type of travel, class), age,
+flight distance, 14 service ratings on a 0--5 scale (0 = not rated), and
+departure and arrival delays in minutes. Only \texttt{Arrival Delay} has
+missing values (310 rows, 0.30\%). A full data dictionary ships with the
+repository.
+
+\subsection{Model}
+Identifier columns are dropped. Numeric features are median-imputed and
+standardized; categorical features are one-hot encoded. The classifier is
+scikit-learn's \texttt{HistGradientBoostingClassifier} (300 iterations,
+learning rate 0.08, maximum depth 12, seed 42), trained on a random 80\%
+split and evaluated on the remaining 20\% (20{,}781 passengers). The whole
+preprocessing and model pipeline is serialized as one bundle, so inference
+applies exactly the training transformations.
+
+\subsection{Actionable Counterfactual Search}
+Let $f(x)\in[0,1]$ be the predicted probability that passenger $x$ is
+satisfied, with decision threshold $0.5$. The lever set $\mathcal{L}$ holds
+the 14 service ratings and one \emph{delay} lever that sets both delays to
+zero. A rating lever may only increase a rating $r$ to $r' \in \{r+1,\dots,5\}$
+at cost $r'-r$; the delay lever has cost 1. For a passenger with
+$f(x)<0.5$ the search:
+\begin{enumerate}
+  \item scores every single-lever candidate in one batched model call;
+  \item returns up to three flipping changes ($f(x')\ge 0.5$), cheapest first, ties broken by higher $f(x')$;
+  \item if none exists, searches pairs of levers and returns the cheapest flipping combination;
+  \item also reports, per lever, the probability uplift when that lever is set to its best value (\emph{feature impact}).
+\end{enumerate}
+Running the search over every held-out passenger predicted dissatisfied, and
+grouping by type of travel $\times$ customer type, gives segment-level
+insights: the \emph{flip rate} of a lever is the share of passengers it flips
+alone, and its \emph{best-fix share} is the share for which it is the
+cheapest fix.
+
+% -----------------------------------------------------------------------------
+\section{Results}
+\subsection{Classification performance}
+Table~\ref{tab:model} reports held-out performance.
+
+\begin{table}[!t]
+\caption{Held-out classification performance}
+\label{tab:model}
+\centering
+\begin{tabular}{@{}lc@{}}
+\toprule
+Metric & Value \\
+\midrule
+Test passengers & 20{,}781 \\
+Accuracy & 0.9639 \\
+F1-score (satisfied) & 0.9579 \\
+Baseline~\cite{baseline} accuracy & \TBD{x.xxx} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Counterfactual insights}
+Of the 12{,}004 held-out passengers predicted dissatisfied, 99.78\% can be
+flipped by one actionable change. Table~\ref{tab:segments} lists the
+strongest levers per segment.
+
+\begin{table}[!t]
+\caption{Top levers per passenger segment (flip rate / best-fix share; median rating increase in brackets)}
+\label{tab:segments}
+\centering
+\scriptsize
+\begin{tabular}{@{}p{2.2cm}rp{4.3cm}@{}}
+\toprule
+Segment & Dissat. & Top levers \\
+\midrule
+All passengers & 12{,}004 & Wi-Fi 98.3\%/82.5\% [+2]; Online boarding 24.3\%/7.6\% [+2]; Check-in 19.3\%/3.6\% [+3] \\
+Business, loyal & 3{,}149 & Wi-Fi 94.2\%/34.1\% [+2]; Online boarding 88.3\%/28.8\% [+2]; Check-in 70.5\%/13.8\% [+3] \\
+Business, disloyal & 2{,}872 & Wi-Fi 99.8\%/99.3\% [+2]; Online boarding 4.6\% [+1]; Baggage 4.1\% [+2] \\
+Personal, loyal & 5{,}953 & Wi-Fi 99.8\%/99.8\% [+3]; Seat comfort 0.4\%; Entertainment 0.2\% \\
+Personal, disloyal & 30 & Wi-Fi 100\%/100\% [+2] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Raising in-flight Wi-Fi dominates every segment. Loyal business travellers
+are the exception worth noting: for them, online boarding (88.3\%) and
+check-in (70.5\%) are almost as effective, so an airline has several
+interchangeable levers for its most valuable segment, whereas for personal
+travellers Wi-Fi is effectively the only lever.
+
+\subsection{Limitations}
+Counterfactuals describe the \emph{model}, not causal effects: a high Wi-Fi
+rating is strongly associated with satisfaction in this dataset, but
+improving Wi-Fi does not guarantee a satisfied passenger. Survey ratings are
+also self-reported and may be correlated with the overall label.
+
+% -----------------------------------------------------------------------------
+\section{System Architecture, DevOps Pipeline \& Reproducibility}
+\label{sec:devops}
+
+\subsection{Multi-technology architecture}
+Fig.~\ref{fig:arch} shows the three containerized tiers on one Docker bridge
+network (\texttt{airline-net}).
+\begin{itemize}
+  \item \textbf{Frontend} (Angular~21, served by nginx): passenger input form, record catalog, login/registration, prediction history and the segment insights chart. nginx serves the static bundle and reverse-proxies \texttt{/api/*} to the PHP service, so the browser talks to a single origin.
+  \item \textbf{PHP backend} (PHP~8.3 + Apache, Composer): REST endpoints for registration/login with hashed bearer tokens, a 200-record class-balanced catalog sampled from the dataset, prediction orchestration and per-user prediction history in SQLite. It validates the 22-feature payload, forwards it to the ML service over the internal network, enriches and stores the result. A CORS allow-list (\texttt{CORS\_ALLOWED\_ORIGINS}) protects direct cross-origin access.
+  \item \textbf{ML service} (Python 3.12, Flask, Gunicorn, scikit-learn): loads the model bundle and serves \texttt{/predict}, \texttt{/insights} and \texttt{/health}. It is not published to the host; only the PHP tier can reach it.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm,
+  box/.style={draw, rounded corners, align=center, font=\scriptsize, minimum width=2.9cm, minimum height=0.85cm, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[box, fill=gray!10] (user) {Browser};
+  \node[box, below=of user, fill=blue!8] (fe) {\textbf{frontend}\\Angular + nginx :80};
+  \node[box, below=of fe, fill=green!8] (php) {\textbf{backend-php}\\PHP 8.3 + Apache :80};
+  \node[box, below=of php, fill=orange!10] (ml) {\textbf{ml-service}\\Flask + scikit-learn :5000};
+  \node[box, right=0.6cm of php, minimum width=1.6cm, fill=gray!5] (db) {SQLite\\volume};
+  \draw[arr] (user) -- node[right, font=\tiny]{HTTP :80 / :8080} (fe);
+  \draw[arr] (fe) -- node[right, font=\tiny]{/api/* (proxy)} (php);
+  \draw[arr] (php) -- node[right, font=\tiny]{POST /predict} (ml);
+  \draw[arr] (php) -- (db);
+  \begin{scope}[on background layer]
+    \node[draw, dashed, rounded corners, inner sep=6pt, fit=(fe)(php)(ml)(db),
+          label={[font=\tiny]south:Docker bridge network \texttt{airline-net} on AWS EC2}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Container architecture and request flow.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Containerization}
+Each tier has its own Dockerfile and \texttt{.dockerignore} (excluding
+\texttt{vendor/}, \texttt{node\_modules/}, virtual environments, caches and
+secrets). The PHP image is a multi-stage build: Composer installs production
+dependencies with an optimized class-map autoloader, and the result is copied
+into \texttt{php:8.3-apache}. The frontend is built in \texttt{node:22-alpine}
+and served from \texttt{nginx:alpine}. A single \texttt{compose.yaml} defines
+the three services, health checks, start-up ordering
+(ML $\rightarrow$ PHP $\rightarrow$ frontend), a named volume for the database
+and the custom bridge network. All runtime settings (ports, ML URL, CORS
+origins, token lifetime, image tags) come from a \texttt{.env} file with a
+documented \texttt{.env.example}. Images carry both a semantic tag
+(\texttt{v1.0.0}) and \texttt{latest}. The whole platform starts with
+\texttt{docker compose up -d --build}.
+
+\subsection{Decoupled and combined CI/CD}
+The monorepo uses three GitHub Actions workflows (Table~\ref{tab:pipelines}).
+The backend and frontend pipelines are path-filtered, so a change to one tier
+triggers only its own pipeline and a failure is reported in isolation. The
+combined \texttt{integration-e2e} workflow builds and starts all containers
+and runs a curl/jq end-to-end suite of 39 assertions covering health,
+CORS, registration and login, catalog listing and details, inference through
+PHP to the ML service, input validation, prediction history and insights.
+The deploy job declares \texttt{needs: e2e}, so deployment to EC2 is blocked
+whenever any assertion fails. Branches follow \texttt{main} (released),
+\texttt{develop} (integration) and \texttt{feature/*}.
+
+\begin{table}[!t]
+\caption{CI/CD pipelines}
+\label{tab:pipelines}
+\centering
+\scriptsize
+\begin{tabular}{@{}p{1.75cm}p{1.6cm}p{4.0cm}@{}}
+\toprule
+Workflow & Trigger & Stages \\
+\midrule
+\texttt{backend-ci} & \texttt{backend-php/**} & Composer validate/install, \texttt{php -l}, PHPStan (level 8), PHPUnit (26 tests), artifact archive, Docker build \\
+\texttt{frontend-ci} & \texttt{frontend/**} & \texttt{npm ci}, ESLint, \texttt{tsc}, Vitest (19 tests), production build, Docker build \\
+\texttt{integration-e2e} & push/PR to \texttt{main}, \texttt{develop} & \texttt{docker compose up --wait}, curl/jq E2E suite, logs on failure; deploy to EC2 only if E2E passes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{AWS EC2 deployment}
+The stack runs on an Ubuntu EC2 instance with Docker Engine and the Compose
+plugin, using key-pair SSH access. The security group allows inbound
+traffic only on port 22 (SSH, restricted to the author's IP), 80 (web UI),
+443 (reserved for HTTPS) and 8000 (direct PHP API); the ML service is never
+exposed. Table~\ref{tab:ec2} lists deployment measurements.
+
+\begin{table}[!t]
+\caption{AWS EC2 deployment metrics}
+\label{tab:ec2}
+\centering
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Item & Value \\
+\midrule
+Region / instance type & \TBD{e.g. us-east-1 / t3.small (2 vCPU, 2 GiB)} \\
+AMI / storage & \TBD{Ubuntu Server 24.04 LTS / 20 GiB gp3} \\
+Cold build and start (\texttt{compose up --build}) & \TBD{mm:ss} \\
+Warm restart (\texttt{compose up -d}) & \TBD{ss} \\
+Image sizes (frontend / PHP / ML) & \TBD{MB / MB / MB} \\
+Median \texttt{/api/predict} latency (20 calls) & \TBD{ms} \\
+Memory in use, all containers (\texttt{docker stats}) & \TBD{MiB} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Configuration management with Ansible}
+An inventory (\texttt{ansible/inventory.ini}) lists the three running
+containers and uses the \texttt{community.docker.docker} connection plugin,
+which executes tasks through \texttt{docker exec} without SSH daemons inside
+containers. The playbook \texttt{install\_monitoring.yml} detects each
+container's package manager (\texttt{apt} on the Debian-based PHP and ML
+images, \texttt{apk} on the Alpine-based frontend), installs \texttt{curl} and
+\texttt{net-tools} only where missing, and verifies them by calling each
+service's health endpoint with curl and listing listening ports with
+\texttt{netstat}. Because it uses the \texttt{raw} module, the containers do not
+need Python. The playbook is idempotent: the first run reports changes on
+each container, and a second run reports \texttt{changed=0}.
+
+\subsection{Reproducing this work}
+\begin{lstlisting}[language=bash]
+git clone <repository-url> && cd semester-research-devops
+cp .env.example .env
+docker compose up -d --build          # all 3 tiers
+bash tests/e2e/e2e.sh                 # end-to-end checks
+cd ansible && ansible-playbook install_monitoring.yml
+python ml-service/train_model.py      # retrain the model
+python ml-service/build_insights.py   # regenerate Table II
+\end{lstlisting}
+Repository: \TBD{https://github.com/<user>/semester-research-devops}.
+
+% -----------------------------------------------------------------------------
+\section{Conclusion}
+A gradient-boosting model predicts airline passenger satisfaction with
+96.39\% accuracy, and a constrained counterfactual search turns each
+prediction into a concrete, cheapest service improvement. Across held-out
+dissatisfied passengers, in-flight Wi-Fi is the dominant lever, while loyal
+business travellers also respond to online boarding and check-in
+improvements. Packaging the model inside a containerized PHP--Angular--Python
+platform with decoupled CI, a combined end-to-end gate, EC2 hosting and Ansible
+makes these results reproducible and usable outside a notebook. Future work
+includes causal validation of the recommended levers, cost-aware lever
+weights supplied by airline operators, and HTTPS with a managed domain.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

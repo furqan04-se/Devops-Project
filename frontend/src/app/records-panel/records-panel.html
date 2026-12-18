@@ -1,0 +1,53 @@
+<section class="panel" aria-labelledby="records-title">
+  <div class="head">
+    <h2 id="records-title">Passenger records</h2>
+    <label class="filter">Ground truth
+      <select name="filter" [(ngModel)]="filter" (ngModelChange)="applyFilter()">
+        <option value="">All</option>
+        <option value="satisfied">Satisfied</option>
+        <option value="neutral or dissatisfied">Neutral or dissatisfied</option>
+      </select>
+    </label>
+  </div>
+  <p class="muted">A balanced sample of real rows from the research dataset, served by the PHP API.</p>
+
+  @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+
+  @if (page(); as p) {
+    <table class="records">
+      <thead>
+        <tr><th>ID</th><th>Gender</th><th>Age</th><th>Customer</th><th>Travel</th><th>Class</th>
+          <th>Distance</th><th>Actual</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (r of p.items; track r.id) {
+          <tr [class.sel]="selected()?.id === r.id">
+            <td>{{ r.id }}</td><td>{{ r.gender }}</td><td>{{ r.age }}</td><td>{{ r.customer_type }}</td>
+            <td>{{ r.type_of_travel }}</td><td>{{ r.class }}</td><td>{{ r.flight_distance }}</td>
+            <td><span class="tag" [class.ok]="r.satisfaction === 'satisfied'">{{ r.satisfaction }}</span></td>
+            <td><button type="button" class="link" (click)="view(r.id)">Details</button></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <div class="pager">
+      <button type="button" [disabled]="offset === 0" (click)="load(offset - pageSize)">‹ Prev</button>
+      <span>{{ p.total ? offset + 1 : 0 }}–{{ offset + p.items.length }} of {{ p.total }}</span>
+      <button type="button" [disabled]="offset + pageSize >= p.total" (click)="load(offset + pageSize)">Next ›</button>
+    </div>
+  }
+
+  @if (selected(); as rec) {
+    <div class="detail" aria-live="polite">
+      <div class="detail-head">
+        <h3>Record {{ rec.id }} <span class="tag" [class.ok]="rec.satisfaction === 'satisfied'">{{ rec.satisfaction }}</span></h3>
+        <button type="button" class="go" (click)="useRecord.emit(rec)">Use in prediction form</button>
+      </div>
+      <dl>
+        @for (f of rec.features | keyvalue: keepOrder; track f.key) {
+          <div><dt>{{ f.key }}</dt><dd>{{ f.value }}</dd></div>
+        }
+      </dl>
+    </div>
+  }
+</section>

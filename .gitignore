@@ -9,5 +9,17 @@ frontend/dist/
 frontend/.angular/
 .DS_Store
 Thumbs.db
-data/train.csv
 *.log
+!.env.example
+
+# PHP
+backend-php/vendor/
+
+# Ansible / LaTeX build files
+*.retry
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz

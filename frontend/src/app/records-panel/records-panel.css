@@ -1,0 +1,32 @@
+:host { display: block; }
+.panel { background: #fff; border: 1px solid #e1e8f1; border-radius: 18px; padding: 22px 28px;
+  margin-bottom: 22px; box-shadow: 0 1px 2px rgba(15, 37, 64, .05), 0 10px 30px rgba(15, 37, 64, .07); }
+.head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+h2 { margin: 0; font-size: 20px; font-weight: 700; }
+h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.muted { color: #5d6f86; font-size: 14px; margin: 8px 0 14px; }
+.err { color: #c0362c; font-size: 14px; }
+.filter { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; }
+select { padding: 7px 10px; border: 1px solid #cfd9e6; border-radius: 8px; font: inherit; }
+.records { width: 100%; border-collapse: collapse; font-size: 13px; }
+.records th, .records td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e1e8f1; }
+.records th { color: #5d6f86; font-weight: 600; }
+.records tr.sel td { background: #eaf1ff; }
+.tag { padding: 2px 8px; border-radius: 999px; background: #fdecea; color: #c0362c; font-weight: 600;
+  font-size: 12px; white-space: nowrap; }
+.tag.ok { background: #e6f6ee; color: #16794a; }
+.link { background: none; border: 0; color: #1d5fd1; font-weight: 600; cursor: pointer; padding: 0; }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin-top: 10px;
+  font-size: 13px; color: #5d6f86; }
+.pager button { border: 1px solid #cfd9e6; background: #fff; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.pager button:disabled { opacity: .45; cursor: default; }
+.detail { margin-top: 16px; padding: 16px; border-radius: 12px; background: #f6f8fc; border: 1px solid #e1e8f1; }
+.detail-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+  margin-bottom: 12px; }
+.go { padding: 9px 16px; border: 0; border-radius: 10px; background: #1d5fd1; color: #fff;
+  font-weight: 700; cursor: pointer; }
+dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 16px; margin: 0; }
+dl div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px;
+  border-bottom: 1px dashed #dfe6f0; padding: 3px 0; }
+dt { color: #5d6f86; }
+dd { margin: 0; font-weight: 600; }

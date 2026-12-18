@@ -10,7 +10,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 ROOT = Path(__file__).resolve().parent.parent
-df = pd.read_csv(ROOT / "data" / "train.csv")
+df = pd.read_csv(ROOT / "dataset" / "train.csv")
 
 # Drop identifier columns, split features/target
 df = df.drop(columns=[c for c in ["Unnamed: 0", "id"] if c in df.columns])
@@ -48,8 +48,8 @@ bundle = {
     "labels": {0: "neutral or dissatisfied", 1: "satisfied"},
     "model_version": "1.0",
 }
-(ROOT / "backend" / "models").mkdir(parents=True, exist_ok=True)
-joblib.dump(bundle, ROOT / "backend" / "models" / "model_bundle.joblib")
+(ROOT / "ml-service" / "models").mkdir(parents=True, exist_ok=True)
+joblib.dump(bundle, ROOT / "ml-service" / "models" / "model_bundle.joblib")
 
-X_test.head(1).to_csv(ROOT / "data" / "sample_inputs.csv", index=False)
+X_test.head(1).to_csv(ROOT / "dataset" / "sample_inputs.csv", index=False)
 print("Saved bundle with", len(features), "features")
