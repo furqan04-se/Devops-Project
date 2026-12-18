@@ -7,13 +7,17 @@ import {
   PredictionResponse,
   PredictionService,
 } from './prediction.service';
+import { AuthService } from './auth.service';
+import { RecordDetail } from './records.service';
+import { AccountPanel } from './account-panel/account-panel';
+import { RecordsPanel } from './records-panel/records-panel';
 
 type FormValue = string | number | null;
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AccountPanel, RecordsPanel],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -22,8 +26,6 @@ export class App {
   readonly samples = SAMPLES;
   readonly profileFields = FEATURES.filter((f) => f.group === 'profile');
   readonly ratingFields = FEATURES.filter((f) => f.group === 'rating');
-  readonly deployedStatic = !['localhost', '127.0.0.1']
-    .includes(window.location.hostname);
 
   values: Record<string, FormValue> = {};
   loading = signal(false);
@@ -32,6 +34,12 @@ export class App {
   result = signal<PredictionResponse | null>(null);
   insights = signal<InsightsResponse | null>(null);
   selectedGroup = signal('All passengers');
+  /** Catalog record currently loaded into the form, if any. */
+  recordId = signal<number | null>(null);
+  /** Incremented after each prediction so the history panel reloads. */
+  historyVersion = signal(0);
+
+  readonly auth = inject(AuthService);
 
   readonly satisfiedPct = computed(() => {
     const r = this.result();
@@ -64,6 +72,15 @@ export class App {
     this.result.set(null);
     this.error.set('');
     this.ageError.set('');
+    this.recordId.set(null);
+  }
+
+  useRecord(record: RecordDetail) {
+    this.reset();
+    Object.assign(this.values, record.features);
+    this.recordId.set(record.id);
+    setTimeout(() =>
+      document.getElementById('predict-form')?.scrollIntoView({ behavior: 'smooth' }));
   }
 
   loadSample(index: number) {
@@ -101,10 +118,6 @@ export class App {
       this.error.set(this.ageError());
       return;
     }
-    if (this.deployedStatic) {
-      this.error.set('Static GitHub Pages demo: start Angular + Flask locally for predictions.');
-      return;
-    }
     const payload: Record<string, string | number> = {};
     for (const field of FEATURES) {
       const value = this.values[field.name];
@@ -129,17 +142,19 @@ export class App {
       }
     }
     this.loading.set(true);
-    this.api.predict(payload).subscribe({
+    const recordId = this.recordId();
+    this.api.predict(recordId === null ? payload : { ...payload, record_id: recordId }).subscribe({
       next: (r) => {
         this.result.set(r);
         this.selectedGroup.set(`${payload['Type of Travel']} · ${payload['Customer Type']}`);
         this.loading.set(false);
+        this.historyVersion.update((v) => v + 1);
         setTimeout(() =>
           document.getElementById('result')?.scrollIntoView({ behavior: 'smooth' }));
       },
       error: (err) => {
         this.error.set(`API error ${err.status || ''}: ` +
-          (err.error?.error || err.message || 'Check Flask terminal'));
+          (err.error?.error || err.message || 'Check that the PHP API is running'));
         this.loading.set(false);
       },
     });

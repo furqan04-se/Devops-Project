@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError } from 'rxjs';
+import { API_BASE_URL } from './api.config';
 
 export interface Change {
   feature: string;
@@ -35,6 +36,8 @@ export interface PredictionResponse {
   probabilities?: number[];
   satisfied_probability?: number;
   disclaimer?: string;
+  prediction_id?: number | null;
+  record_id?: number | null;
   counterfactual?: CounterfactualResponse;
   feature_impact?: FeatureImpact[];
 }
@@ -61,17 +64,39 @@ export interface InsightsResponse {
   groups: GroupInsight[];
 }
 
+export interface HistoryItem {
+  id: number;
+  record_id: number | null;
+  prediction: number;
+  label: string | null;
+  satisfied_probability: number | null;
+  counterfactual_status: string | null;
+  created_at: string;
+}
+
+export interface HistoryResponse {
+  items: HistoryItem[];
+  total: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PredictionService {
   private http = inject(HttpClient);
+  private base = inject(API_BASE_URL);
 
-  predict(payload: Record<string, string | number>): Observable<PredictionResponse> {
-    return this.http.post<PredictionResponse>('/api/predict', payload);
+  /** Sent to the PHP backend, which validates and forwards to the ML service. */
+  predict(payload: Record<string, string | number | null>): Observable<PredictionResponse> {
+    return this.http.post<PredictionResponse>(`${this.base}/predict`, payload);
+  }
+
+  /** Signed-in user's saved predictions. */
+  history(): Observable<HistoryResponse> {
+    return this.http.get<HistoryResponse>(`${this.base}/predictions`);
   }
 
   /** Dataset-wide insights from the API, or the bundled static copy. */
   insights(): Observable<InsightsResponse> {
-    return this.http.get<InsightsResponse>('/api/insights').pipe(
+    return this.http.get<InsightsResponse>(`${this.base}/insights`).pipe(
       catchError(() => this.http.get<InsightsResponse>('insights.json'))
     );
   }
