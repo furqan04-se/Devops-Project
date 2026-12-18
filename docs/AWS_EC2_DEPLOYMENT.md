@@ -92,8 +92,8 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 Push the repository to GitHub first (see the main README), then:
 
 ```bash
-git clone https://github.com/<your-username>/semester-research-devops.git
-cd semester-research-devops
+git clone https://github.com/furqan04-se/Devops-Project.git
+cd Devops-Project
 cp .env.example .env
 nano .env
 ```
@@ -149,7 +149,7 @@ Ubuntu's `ansible` package already includes the `community.docker` collection:
 
 ```bash
 sudo apt-get install -y ansible
-cd ~/semester-research-devops/ansible
+cd ~/Devops-Project/ansible
 ansible-galaxy collection install -r requirements.yml
 ansible-playbook install_monitoring.yml | tee output/ec2-run-1.txt
 ansible-playbook install_monitoring.yml | tee output/ec2-run-2.txt   # idempotency: changed=0
@@ -187,7 +187,7 @@ Actions → New repository secret** and add:
 | `EC2_HOST` | `<EC2-IP>` |
 | `EC2_USER` | `ubuntu` |
 | `EC2_SSH_KEY` | full contents of `devops-key.pem` |
-| `EC2_APP_DIR` | `semester-research-devops` |
+| `EC2_APP_DIR` | `Devops-Project` |
 
 Also create an environment named `production` (**Settings → Environments**).
 Without these secrets the deploy job still runs but skips with a warning.

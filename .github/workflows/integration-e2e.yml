@@ -91,7 +91,7 @@ jobs:
           chmod 600 ~/.ssh/ec2.pem
           ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           ssh -i ~/.ssh/ec2.pem "${EC2_USER:-ubuntu}@$EC2_HOST" \
-            "set -e; cd '${APP_DIR:-semester-research-devops}'; git fetch origin main; git checkout main; git pull --ff-only origin main; docker compose up -d --build --wait --wait-timeout 600; docker compose ps"
+            "set -e; cd '${APP_DIR:-Devops-Project}'; git fetch origin main; git checkout main; git pull --ff-only origin main; docker compose up -d --build --wait --wait-timeout 600; docker compose ps"
 
       - name: Verify the live deployment
         if: steps.check.outputs.ready == 'true'
