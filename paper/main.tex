@@ -332,7 +332,7 @@ each container, and a second run reports \texttt{changed=0}.
 
 \subsection{Reproducing this work}
 \begin{lstlisting}[language=bash]
-git clone <repository-url> && cd semester-research-devops
+git clone https://github.com/furqan04-se/Devops-Project.git && cd Devops-Project
 cp .env.example .env
 docker compose up -d --build          # all 3 tiers
 bash tests/e2e/e2e.sh                 # end-to-end checks
@@ -340,7 +340,7 @@ cd ansible && ansible-playbook install_monitoring.yml
 python ml-service/train_model.py      # retrain the model
 python ml-service/build_insights.py   # regenerate Table II
 \end{lstlisting}
-Repository: \TBD{https://github.com/<user>/semester-research-devops}.
+Repository: \url{https://github.com/furqan04-se/Devops-Project}.
 
 % -----------------------------------------------------------------------------
 \section{Conclusion}

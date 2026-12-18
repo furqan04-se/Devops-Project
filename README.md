@@ -1,8 +1,8 @@
 # Airline Passenger Satisfaction: Multi-Technology DevOps & Reproducible Research Platform
 
-[![Backend CI (PHP)](https://github.com/<your-username>/semester-research-devops/actions/workflows/backend-ci.yml/badge.svg)](../../actions/workflows/backend-ci.yml)
-[![Frontend CI (Angular)](https://github.com/<your-username>/semester-research-devops/actions/workflows/frontend-ci.yml/badge.svg)](../../actions/workflows/frontend-ci.yml)
-[![Integration & E2E](https://github.com/<your-username>/semester-research-devops/actions/workflows/integration-e2e.yml/badge.svg)](../../actions/workflows/integration-e2e.yml)
+[![Backend CI (PHP)](https://github.com/furqan04-se/Devops-Project/actions/workflows/backend-ci.yml/badge.svg)](../../actions/workflows/backend-ci.yml)
+[![Frontend CI (Angular)](https://github.com/furqan04-se/Devops-Project/actions/workflows/frontend-ci.yml/badge.svg)](../../actions/workflows/frontend-ci.yml)
+[![Integration & E2E](https://github.com/furqan04-se/Devops-Project/actions/workflows/integration-e2e.yml/badge.svg)](../../actions/workflows/integration-e2e.yml)
 
 **Student:** Muhammad Furqan Rafique · BSSE-7A · Roll No. 232027 · Department of Creative Technologies
 **Course:** DevOps Lab, Semester VII (Fall 2026). End-to-End Multi-Technology DevOps & Reproducible Research Capstone
@@ -25,7 +25,7 @@ UI. The platform is built and tested by three GitHub Actions pipelines, hosted o
 ## Repository layout
 
 ```
-semester-research-devops/
+Devops-Project/
 ├── backend-php/        PHP 8.3 REST API: Composer, PHPUnit, PHPStan, Dockerfile, .dockerignore
 ├── ml-service/         Python Flask inference microservice + trained model bundle
 ├── frontend/           Angular 21 UI (nginx), ESLint, Vitest unit tests, Dockerfile
@@ -323,7 +323,7 @@ each deployment.
              A Reproducible, Containerized PHP--Angular--Python Research Platform},
   journal = {TODO: target journal},
   year    = {2026},
-  note    = {Code and data: https://github.com/<your-username>/semester-research-devops}
+  note    = {Code and data: https://github.com/furqan04-se/Devops-Project}
 }
 ```
 
