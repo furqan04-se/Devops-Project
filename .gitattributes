@@ -1,0 +1,9 @@
+# Keep LF endings for files that run inside Linux containers / CI runners
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.joblib binary

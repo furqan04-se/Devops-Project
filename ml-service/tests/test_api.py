@@ -5,10 +5,10 @@ import sys
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "ml-service"))
 from app import app, FEATURES
 
-PAYLOAD = json.loads((ROOT / "backend/test_payload.json").read_text(encoding="utf-8"))
+PAYLOAD = json.loads((ROOT / "ml-service/test_payload.json").read_text(encoding="utf-8"))
 
 def test_health():
     response = app.test_client().get("/health")
