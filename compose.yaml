@@ -1,29 +1,87 @@
+# Airline Passenger Satisfaction research platform
+# One command builds and starts all three tiers:   docker compose up -d --build
+#
+#   browser ──► frontend (nginx + Angular, :FRONTEND_PORT)
+#                   │  /api/*
+#                   ▼
+#               backend-php (PHP 8.3 + Apache, :BACKEND_PORT)
+#                   │  http://ml-service:5000  (internal only)
+#                   ▼
+#               ml-service (Flask + scikit-learn model)
+#
+# Runtime configuration comes from .env (copy .env.example). Every value has a default.
+
+name: airline-research
+
 services:
-  backend:
+  ml-service:
     build:
       context: ./ml-service
-    image: airline-satisfaction-backend
-    ports:
-      - "5000:5000"
+      tags:
+        - "${IMAGE_NAMESPACE:-airline}/ml-service:latest"
+    image: "${IMAGE_NAMESPACE:-airline}/ml-service:${IMAGE_TAG:-v1.0.0}"
+    container_name: airline-ml-service
+    expose:
+      - "5000"          # reachable only on the bridge network, not published to the host
     healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
       interval: 10s
       timeout: 3s
-      retries: 5
+      retries: 6
       start_period: 20s
+    networks:
+      - airline-net
+    restart: unless-stopped
+
+  backend-php:
+    build:
+      context: ./backend-php
+      args:
+        APP_VERSION: "${APP_VERSION:-1.0.0}"
+      tags:
+        - "${IMAGE_NAMESPACE:-airline}/backend-php:latest"
+    image: "${IMAGE_NAMESPACE:-airline}/backend-php:${IMAGE_TAG:-v1.0.0}"
+    container_name: airline-backend-php
+    environment:
+      APP_VERSION: "${APP_VERSION:-1.0.0}"
+      ML_SERVICE_URL: "${ML_SERVICE_URL:-http://ml-service:5000}"
+      DB_DSN: "${DB_DSN:-sqlite:/var/www/storage/app.sqlite}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:4200}"
+      TOKEN_TTL_SECONDS: "${TOKEN_TTL_SECONDS:-86400}"
+      ML_TIMEOUT_SECONDS: "${ML_TIMEOUT_SECONDS:-30}"
+    ports:
+      - "${BACKEND_PORT:-8000}:80"
+    volumes:
+      - php-storage:/var/www/storage
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    networks:
+      - airline-net
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
-    image: airline-satisfaction-frontend
-    depends_on:
-      backend:
-        condition: service_healthy
+      args:
+        APP_VERSION: "${APP_VERSION:-1.0.0}"
+      tags:
+        - "${IMAGE_NAMESPACE:-airline}/frontend:latest"
+    image: "${IMAGE_NAMESPACE:-airline}/frontend:${IMAGE_TAG:-v1.0.0}"
+    container_name: airline-frontend
     ports:
-      - "8080:80"
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend-php:
+        condition: service_healthy
+    networks:
+      - airline-net
     restart: unless-stopped
+
+networks:
+  airline-net:
+    name: airline-net
+    driver: bridge
+
+volumes:
+  php-storage:
