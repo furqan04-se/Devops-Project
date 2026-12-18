@@ -1,0 +1,95 @@
+
+PLAY [Install and verify monitoring tools in all application containers] *******
+
+TASK [Detect the container's package manager] **********************************
+Friday 18 December 2026  20:39:50 +0000 (0:00:00.050)       0:00:00.050 ******* 
+ok: [airline-frontend]
+ok: [airline-backend-php]
+ok: [airline-ml-service]
+
+TASK [Record the package manager] **********************************************
+Friday 18 December 2026  20:39:50 +0000 (0:00:00.522)       0:00:00.572 ******* 
+ok: [airline-frontend]
+ok: [airline-backend-php]
+ok: [airline-ml-service]
+
+TASK [Fail early on an unsupported base image] *********************************
+Friday 18 December 2026  20:39:51 +0000 (0:00:00.085)       0:00:00.658 ******* 
+ok: [airline-frontend]
+ok: [airline-backend-php]
+ok: [airline-ml-service]
+
+TASK [Install missing packages (Alpine / apk)] *********************************
+Friday 18 December 2026  20:39:51 +0000 (0:00:00.083)       0:00:00.742 ******* 
+skipping: [airline-backend-php]
+skipping: [airline-ml-service]
+changed: [airline-frontend]
+
+TASK [Install missing packages (Debian / apt)] *********************************
+Friday 18 December 2026  20:40:00 +0000 (0:00:09.442)       0:00:10.184 ******* 
+skipping: [airline-frontend]
+changed: [airline-backend-php]
+changed: [airline-ml-service]
+
+TASK [Verify packages are registered with the package manager] *****************
+Friday 18 December 2026  20:40:34 +0000 (0:00:34.124)       0:00:44.309 ******* 
+ok: [airline-frontend]
+ok: [airline-backend-php]
+ok: [airline-ml-service]
+
+TASK [Verify the tools run (curl service health, netstat listening ports)] *****
+Friday 18 December 2026  20:40:35 +0000 (0:00:00.712)       0:00:45.021 ******* 
+ok: [airline-frontend]
+ok: [airline-backend-php]
+ok: [airline-ml-service]
+
+TASK [Summary] *****************************************************************
+Friday 18 December 2026  20:40:36 +0000 (0:00:00.633)       0:00:45.655 ******* 
+ok: [airline-frontend] => 
+    msg:
+    - 'package manager: apk'
+    - 'packages: [''curl'', ''net-tools'']'
+    -   - curl 8.17.0 (x86_64-alpine-linux-musl) libcurl/8.17.0 OpenSSL/3.5.6 zlib/1.3.2
+            brotli/1.2.0 zstd/1.5.7 c-ares/1.34.6 libidn2/2.3.8 libpsl/0.21.5 nghttp2/1.68.0
+            nghttp3/1.13.1
+        - 'health OK: http://127.0.0.1/healthz'
+        - listening 0.0.0.0:80
+        - listening 127.0.0.11:40701
+ok: [airline-backend-php] => 
+    msg:
+    - 'package manager: apt'
+    - 'packages: [''curl 8.14.1-2+deb13u7'', ''net-tools 2.10-1.3'']'
+    -   - curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0
+            zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0
+            librtmp/2.3 OpenLDAP/2.6.10
+        - 'health OK: http://127.0.0.1/health'
+        - listening 0.0.0.0:80
+        - listening 127.0.0.11:36751
+ok: [airline-ml-service] => 
+    msg:
+    - 'package manager: apt'
+    - 'packages: [''curl 8.14.1-2+deb13u7'', ''net-tools 2.10-1.3'']'
+    -   - curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.9 zlib/1.3.1 brotli/1.1.0
+            zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0
+            librtmp/2.3 OpenLDAP/2.6.10
+        - 'health OK: http://127.0.0.1:5000/health'
+        - listening 0.0.0.0:5000
+        - listening 127.0.0.11:44265
+
+PLAY RECAP *********************************************************************
+airline-backend-php        : ok=7    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+airline-frontend           : ok=7    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+airline-ml-service         : ok=7    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+
+TASKS RECAP ********************************************************************
+Friday 18 December 2026  20:40:36 +0000 (0:00:00.145)       0:00:45.800 ******* 
+=============================================================================== 
+Install missing packages (Debian / apt) -------------------------------- 34.12s
+Install missing packages (Alpine / apk) --------------------------------- 9.44s
+Verify packages are registered with the package manager ----------------- 0.71s
+Verify the tools run (curl service health, netstat listening ports) ----- 0.63s
+Detect the container's package manager ---------------------------------- 0.52s
+Summary ----------------------------------------------------------------- 0.14s
+Record the package manager ---------------------------------------------- 0.09s
+Fail early on an unsupported base image --------------------------------- 0.08s
