@@ -1,0 +1,17 @@
+.git
+vendor/
+tests/
+build/
+storage/
+.phpunit.cache/
+.phpstan.cache/
+phpunit.xml*
+phpstan.neon*
+*.sqlite
+.env
+.env.*
+**/*secret*
+*.key
+*.pem
+Dockerfile
+.dockerignore
