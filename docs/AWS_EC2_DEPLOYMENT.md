@@ -1,7 +1,7 @@
 # AWS EC2 deployment: step by step
 
 Follow these steps in order. Each step lists the **screenshot** to take for the
-README evidence (save it in `docs/screenshots/` with the given name).
+README evidence (save it in `evidence/` with the given name).
 
 Time needed: about 45–60 minutes. Cost: a `t3.small` costs a few cents per hour.
 **Stop the instance after grading.**
