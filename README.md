@@ -16,8 +16,8 @@ UI. The platform is built and tested by three GitHub Actions pipelines, hosted o
 
 | Live demo | |
 |---|---|
-| Web app | `http://<EC2-PUBLIC-IP>/` |
-| PHP API health | `http://<EC2-PUBLIC-IP>:8000/health` |
+| Web app (AWS EC2, Sydney) | http://16.178.228.201/ |
+| PHP API health | http://16.178.228.201:8000/health |
 | Manuscript | [`paper/Journal_Manuscript.pdf`](paper/Journal_Manuscript.pdf) |
 
 ---
@@ -234,11 +234,9 @@ history list and details / 401, insights, logout and token revocation.
 
 | Evidence | Screenshot |
 |---|---|
-| Backend CI green | ![Backend CI](docs/screenshots/ci-backend-green.png) |
-| Frontend CI green | ![Frontend CI](docs/screenshots/ci-frontend-green.png) |
-| Integration & E2E green (with E2E log) | ![Integration E2E](docs/screenshots/ci-integration-e2e-green.png) |
-| `docker compose ps` (all healthy) | ![compose ps](docs/screenshots/docker-compose-ps.png) |
-| UI: live PHP + research response | ![UI prediction](docs/screenshots/ui-prediction-result.png) |
+| Backend CI green | ![Backend CI](evidence/ci-backend-green.png) |
+| Frontend CI green | ![Frontend CI](evidence/ci-frontend-green.png) |
+| Records catalog served by PHP | ![Records](evidence/ui-records-catalog.png) |
 
 Local verification log: [`docs/local-verification.md`](docs/local-verification.md).
 
@@ -252,12 +250,20 @@ Full walkthrough: **[`docs/AWS_EC2_DEPLOYMENT.md`](docs/AWS_EC2_DEPLOYMENT.md)**
 
 | Item | Value |
 |---|---|
-| Region / AZ | `TODO` |
-| Instance type | `TODO` (e.g. t3.small, 2 vCPU, 2 GiB) |
+| Region / AZ | ap-southeast-2 (Sydney) / ap-southeast-2b |
+| Instance type | t3.micro (2 vCPU, 1 GiB RAM + 2 GiB swap) |
 | AMI | Ubuntu Server 24.04 LTS |
 | Storage | 20 GiB gp3 |
-| Public IPv4 | `TODO` |
-| Docker / Compose | `TODO` |
+| Public IPv4 | 16.178.228.201 |
+| Docker / Compose | Docker 29.10.2 / Compose plugin 5.8.1 |
+
+**Deployment metrics (measured on EC2)**
+
+| Metric | Value |
+|---|---|
+| Cold build + start of all 3 tiers (`time docker compose up -d --build --wait`) | 2 min 8 s |
+| Image sizes: frontend / backend-php / ml-service | 93.1 MB / 713 MB / 683 MB |
+| Ansible run 1 / run 2 | 13.5 s (changed=1 per container) / 2.5 s (changed=0) |
 
 **Security group inbound rules (least privilege)**
 
@@ -272,11 +278,18 @@ The ML service port 5000 is **not** exposed.
 
 | Evidence | Screenshot |
 |---|---|
-| EC2 instance details | ![EC2](docs/screenshots/ec2-instance-details.png) |
-| Security group inbound rules | ![SG](docs/screenshots/security-group-inbound-rules.png) |
-| Live app on the public IP | ![Live app](docs/screenshots/live-app-home.png) |
-| Live prediction result | ![Live prediction](docs/screenshots/live-prediction-result.png) |
-| PHP API health on the public IP | ![Live health](docs/screenshots/live-php-health.png) |
+| EC2 instance running | ![EC2](evidence/ec2-instances-list.png) |
+| Docker Engine + Compose installed on EC2 | ![Docker install](evidence/ec2-docker-install.png) |
+| `docker compose up --build` on EC2 (images built, v1.0.0 + latest) | ![Build](evidence/ec2-compose-build.png) |
+| `docker compose ps`: 3 healthy containers, image tags | ![compose ps](evidence/ec2-compose-ps.png) |
+| Security group inbound rules | ![SG](evidence/security-group-inbound-rules.png) |
+| Live app on the public IP | ![Live app](evidence/live-app-home.png) |
+| Live records catalog + prediction form | ![Live records](evidence/live-records-catalog.png) |
+| Live prediction result with counterfactual | ![Live prediction](evidence/live-prediction-result.png) |
+| Result saved to history (prediction #3) | ![Saved](evidence/live-prediction-saved.png) |
+| Signed-in user's prediction history | ![History](evidence/live-history.png) |
+| Live research insights | ![Insights](evidence/live-research-insights.png) |
+| PHP API health on the public IP | ![Live health](evidence/live-php-health.png) |
 
 ### Ansible
 
@@ -300,8 +313,10 @@ Local run output: [`ansible/output/local-run-1.txt`](ansible/output/local-run-1.
 
 | Evidence | Screenshot |
 |---|---|
-| Ansible run 1 (installs) | ![Ansible 1](docs/screenshots/ansible-run-1.png) |
-| Ansible run 2 (idempotent) | ![Ansible 2](docs/screenshots/ansible-run-2.png) |
+| Ansible installed on EC2 | ![Ansible install](evidence/ansible-install-ec2.png) |
+| Run 1 tasks (apk on Alpine, apt on Debian) | ![Ansible tasks](evidence/ansible-run-1-tasks.png) |
+| Ansible run 1 (installs, changed=1) | ![Ansible 1](evidence/ansible-run-1.png) |
+| Ansible run 2 (idempotent, changed=0) | ![Ansible 2](evidence/ansible-run-2.png) |
 
 Packages installed at runtime live in the container's writable layer. Recreating a
 container (`docker compose up --build`) removes them, so run the playbook again after
