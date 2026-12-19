@@ -306,13 +306,12 @@ exposed. Table~\ref{tab:ec2} lists deployment measurements.
 \toprule
 Item & Value \\
 \midrule
-Region / instance type & \TBD{e.g. us-east-1 / t3.small (2 vCPU, 2 GiB)} \\
-AMI / storage & \TBD{Ubuntu Server 24.04 LTS / 20 GiB gp3} \\
-Cold build and start (\texttt{compose up --build}) & \TBD{mm:ss} \\
-Warm restart (\texttt{compose up -d}) & \TBD{ss} \\
-Image sizes (frontend / PHP / ML) & \TBD{MB / MB / MB} \\
-Median \texttt{/api/predict} latency (20 calls) & \TBD{ms} \\
-Memory in use, all containers (\texttt{docker stats}) & \TBD{MiB} \\
+Region / instance type & ap-southeast-2 (Sydney) / t3.micro (2 vCPU, 1 GiB) \\
+AMI / storage & Ubuntu Server 24.04 LTS / 20 GiB gp3, 2 GiB swap \\
+Cold build and start (\texttt{compose up --build}) & 2\,min 8\,s \\
+Image sizes (frontend / PHP / ML) & 93.1 / 713 / 683 MB \\
+Docker Engine / Compose plugin & 29.10.2 / 5.8.1 \\
+Ansible run 1 / run 2 & 13.5\,s (changed=1) / 2.5\,s (changed=0) \\
 \bottomrule
 \end{tabular}
 \end{table}

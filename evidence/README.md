@@ -1,0 +1,26 @@
+# Evidence screenshots
+
+Screenshots of CI runs, the AWS EC2 deployment, the live application and Ansible runs.
+
+- [ansible-install-ec2-done.png](ansible-install-ec2-done.png)
+- [ansible-install-ec2.png](ansible-install-ec2.png)
+- [ansible-run-1-tasks.png](ansible-run-1-tasks.png)
+- [ansible-run-1.png](ansible-run-1.png)
+- [ansible-run-2.png](ansible-run-2.png)
+- [ci-backend-green.png](ci-backend-green.png)
+- [ci-frontend-green.png](ci-frontend-green.png)
+- [ec2-compose-build.png](ec2-compose-build.png)
+- [ec2-compose-ps.png](ec2-compose-ps.png)
+- [ec2-docker-install.png](ec2-docker-install.png)
+- [ec2-instances-list.png](ec2-instances-list.png)
+- [live-app-home.png](live-app-home.png)
+- [live-history.png](live-history.png)
+- [live-php-health.png](live-php-health.png)
+- [live-prediction-form.png](live-prediction-form.png)
+- [live-prediction-result.png](live-prediction-result.png)
+- [live-prediction-saved.png](live-prediction-saved.png)
+- [live-records-catalog.png](live-records-catalog.png)
+- [live-research-insights-2.png](live-research-insights-2.png)
+- [live-research-insights.png](live-research-insights.png)
+- [security-group-inbound-rules.png](security-group-inbound-rules.png)
+- [ui-records-catalog.png](ui-records-catalog.png)
